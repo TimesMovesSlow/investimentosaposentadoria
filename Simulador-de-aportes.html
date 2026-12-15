@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Aposentadoria & Juros Compostos</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #182234;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent-1: #38bdf8;
+      --accent-2: #10b981;
+      --accent-3: #f59e0b;
+      --accent-4: #a78bfa;
+      --radius: 16px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.12), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 20px 60px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--accent-1);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 680px;
+      margin-top: 6px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--kpi-color, var(--accent-1));
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--kpi-color, var(--text));
+    }
+
+    .kpi-sub {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 6px;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .reset-btn:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .control-group {
+      margin-bottom: 18px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+    }
+
+    .control-label {
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .control-val {
+      font-weight: 700;
+      color: var(--accent-1);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-1);
+      cursor: pointer;
+      height: 6px;
+      border-radius: 999px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 360px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .insight-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .insight-card h3 {
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .insight-card p {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .highlight {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      margin-top: 22px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .footnote {
+      margin-top: 18px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="badge">● Simulador Financeiro Interativo</div>
+        <h1>Aposentadoria &amp; Juros Compostos</h1>
+        <p class="subtitle">
+          Compare a evolução do patrimônio, a renda mensal passiva, o ponto de virada em que os juros superam seu aporte e o efeito de parar de contribuir após a virada.
+        </p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-mode="compare" type="button">8% a.a. vs Selic</button>
+        <button class="tab-btn" data-mode="stop8" type="button">Parar Aporte (8% a.a.)</button>
+        <button class="tab-btn" data-mode="stopSelic" type="button">Parar Aporte (Selic)</button>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+
+    <div class="grid-main">
+      <aside class="panel">
+        <div class="panel-title">
+          <span>Parâmetros</span>
+          <button class="reset-btn" id="resetBtn" type="button">Restaurar padrão</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="startAge">Idade inicial</label>
+            <span class="control-val" id="startAgeVal">30 anos</span>
+          </div>
+          <input type="range" id="startAge" min="18" max="55" step="1" value="30" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="retireAge">Idade de aposentadoria</label>
+            <span class="control-val" id="retireAgeVal">65 anos</span>
+          </div>
+          <input type="range" id="retireAge" min="35" max="80" step="1" value="65" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="initialCapital">Saldo inicial</label>
+            <span class="control-val" id="initialCapitalVal">R$ 0</span>
+          </div>
+          <input type="range" id="initialCapital" min="0" max="500000" step="5000" value="0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="monthlyContribution">Aporte mensal</label>
+            <span class="control-val" id="monthlyContributionVal">R$ 3.000</span>
+          </div>
+          <input type="range" id="monthlyContribution" min="500" max="25000" step="500" value="3000" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="rateBase">Taxa Cenário 1 (% a.a.)</label>
+            <span class="control-val" id="rateBaseVal">8,00%</span>
+          </div>
+          <input type="range" id="rateBase" min="2" max="20" step="0.25" value="8" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="rateSelic">Taxa Cenário 2 / Selic (% a.a.)</label>
+            <span class="control-val" id="rateSelicVal">13,75%</span>
+          </div>
+          <input type="range" id="rateSelic" min="2" max="22" step="0.25" value="13.75" />
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="panel-title">
+          <span id="chartTitle">Evolução do Patrimônio Acumulado</span>
+          <span style="font-size: 0.78rem; color: var(--muted);" id="horizonLabel">35 anos (420 meses)</span>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="chartCanvas"></canvas>
+        </div>
+
+        <div class="legend" id="legend"></div>
+
+        <div class="insights-grid" id="insights"></div>
+      </main>
+    </div>
+
+    <section class="panel table-wrap">
+      <div class="panel-title">
+        <span>Projeção Ano a Ano</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Idade</th>
+            <th>Ano</th>
+            <th>Total Aportado</th>
+            <th>Saldo (8% a.a.)</th>
+            <th>Juros/mês (8% a.a.)</th>
+            <th>Saldo (Selic)</th>
+            <th>Juros/mês (Selic)</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <p class="footnote">
+        * Cálculo com capitalização mensal equivalente: (1 + taxa_anual)^(1/12) - 1, aportes no fim de cada mês. Valores nominais brutos, sem desconto de inflação ou Imposto de Renda.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    const fmtBRL = (v) =>
+      new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+        maximumFractionDigits: 0
+      }).format(v);
+
+    const fmtPct = (v) =>
+      new Intl.NumberFormat("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(v) + "%";
+
+    const els = {
+      startAge: document.getElementById("startAge"),
+      retireAge: document.getElementById("retireAge"),
+      initialCapital: document.getElementById("initialCapital"),
+      monthlyContribution: document.getElementById("monthlyContribution"),
+      rateBase: document.getElementById("rateBase"),
+      rateSelic: document.getElementById("rateSelic"),
+      resetBtn: document.getElementById("resetBtn"),
+      kpis: document.getElementById("kpis"),
+      legend: document.getElementById("legend"),
+      insights: document.getElementById("insights"),
+      tableBody: document.getElementById("tableBody"),
+      chartTitle: document.getElementById("chartTitle"),
+      horizonLabel: document.getElementById("horizonLabel"),
+      canvas: document.getElementById("chartCanvas")
+    };
+
+    let activeMode = "compare";
+
+    const defaults = {
+      startAge: 30,
+      retireAge: 65,
+      initialCapital: 0,
+      monthlyContribution: 3000,
+      rateBase: 8,
+      rateSelic: 13.75
+    };
+
+    function simulateSeries(annualRatePct, initial, monthly, totalMonths, stopAtTurnMonth = null) {
+      const iMonthly = Math.pow(1 + annualRatePct / 100, 1 / 12) - 1;
+      let balance = initial;
+      let contributed = initial;
+      let turnMonth = null;
+
+      const points = [{
+        month: 0,
+        year: 0,
+        balance,
+        contributed,
+        monthlyInterest: balance * iMonthly
+      }];
+
+      for (let m = 1; m <= totalMonths; m++) {
+        const interest = balance * iMonthly;
+        if (turnMonth === null && interest > monthly) {
+          turnMonth = m;
+        }
+
+        const canContribute = stopAtTurnMonth === null || turnMonth === null || m <= turnMonth;
+        const aporte = canContribute ? monthly : 0;
+
+        balance = balance + interest + aporte;
+        contributed += aporte;
+
+        points.push({
+          month: m,
+          year: m / 12,
+          balance,
+          contributed,
+          monthlyInterest: balance * iMonthly
+        });
+      }
+
+      return { points, turnMonth, iMonthly };
+    }
+
+    function formatTurnTime(turnMonth, startAge) {
+      if (!turnMonth) return "Não supera no prazo";
+      const yrs = Math.floor(turnMonth / 12);
+      const mos = turnMonth % 12;
+      const ageExact = startAge + yrs + (mos > 0 ? `a ${mos}m` : "a");
+      return `${yrs}a ${mos}m (${ageExact})`;
+    }
+
+    function render() {
+      let startAge = Number(els.startAge.value);
+      let retireAge = Number(els.retireAge.value);
+      if (retireAge <= startAge) {
+        retireAge = startAge + 1;
+        els.retireAge.value = retireAge;
+      }
+
+      const initial = Number(els.initialCapital.value);
+      const monthly = Number(els.monthlyContribution.value);
+      const rateBase = Number(els.rateBase.value);
+      const rateSelic = Number(els.rateSelic.value);
+
+      document.getElementById("startAgeVal").textContent = `${startAge} anos`;
+      document.getElementById("retireAgeVal").textContent = `${retireAge} anos`;
+      document.getElementById("initialCapitalVal").textContent = fmtBRL(initial);
+      document.getElementById("monthlyContributionVal").textContent = fmtBRL(monthly);
+      document.getElementById("rateBaseVal").textContent = fmtPct(rateBase);
+      document.getElementById("rateSelicVal").textContent = fmtPct(rateSelic);
+
+      const years = retireAge - startAge;
+      const totalMonths = years * 12;
+      els.horizonLabel.textContent = `${years} anos (${totalMonths} meses)`;
+
+      const sim8 = simulateSeries(rateBase, initial, monthly, totalMonths, null);
+      const simSelic = simulateSeries(rateSelic, initial, monthly, totalMonths, null);
+      const sim8Stop = simulateSeries(rateBase, initial, monthly, totalMonths, sim8.turnMonth);
+      const simSelicStop = simulateSeries(rateSelic, initial, monthly, totalMonths, simSelic.turnMonth);
+
+      const end8 = sim8.points[sim8.points.length - 1];
+      const endSelic = simSelic.points[simSelic.points.length - 1];
+      const end8Stop = sim8Stop.points[sim8Stop.points.length - 1];
+      const endSelicStop = simSelicStop.points[simSelicStop.points.length - 1];
+
+      els.kpis.innerHTML = `
+        <div class="kpi-card" style="--kpi-color: var(--accent-1);">
+          <div class="kpi-label">Renda Mensal aos ${retireAge} (${fmtPct(rateBase)})</div>
+          <div class="kpi-value">${fmtBRL(end8.monthlyInterest)}/mês</div>
+          <div class="kpi-sub">Patrimônio final: ${fmtBRL(end8.balance)}</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--accent-2);">
+          <div class="kpi-label">Renda Mensal aos ${retireAge} (${fmtPct(rateSelic)})</div>
+          <div class="kpi-value">${fmtBRL(endSelic.monthlyInterest)}/mês</div>
+          <div class="kpi-sub">Patrimônio final: ${fmtBRL(endSelic.balance)}</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--accent-3);">
+          <div class="kpi-label">Juros &gt; ${fmtBRL(monthly)}/mês</div>
+          <div class="kpi-value">${formatTurnTime(sim8.turnMonth, startAge)}</div>
+          <div class="kpi-sub">Na Selic: ${formatTurnTime(simSelic.turnMonth, startAge)}</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--accent-4);">
+          <div class="kpi-label">Parando Aporte na Virada</div>
+          <div class="kpi-value">${fmtBRL(end8Stop.balance)}</div>
+          <div class="kpi-sub">Na Selic: ${fmtBRL(endSelicStop.balance)}</div>
+        </div>
+      `;
+
+      const turn8Bal = sim8.turnMonth ? sim8.points[sim8.turnMonth].balance : null;
+      const turnSelicBal = simSelic.turnMonth ? simSelic.points[simSelic.turnMonth].balance : null;
+
+      els.insights.innerHTML = `
+        <div class="insight-card">
+          <h3>Virada no Cenário ${fmtPct(rateBase)}</h3>
+          <p>
+            ${sim8.turnMonth
+              ? `Os juros superam <span class="highlight">${fmtBRL(monthly)}/mês</span> no <span class="highlight">${sim8.turnMonth}º mês</span> (${formatTurnTime(sim8.turnMonth, startAge)}), com saldo de <span class="highlight">${fmtBRL(turn8Bal)}</span>.`
+              : `Com os parâmetros atuais, os juros mensais não ultrapassam ${fmtBRL(monthly)} antes dos ${retireAge} anos.`}
+          </p>
+        </div>
+        <div class="insight-card">
+          <h3>Virada na Selic (${fmtPct(rateSelic)})</h3>
+          <p>
+            ${simSelic.turnMonth
+              ? `A virada ocorre no <span class="highlight">${simSelic.turnMonth}º mês</span> (${formatTurnTime(simSelic.turnMonth, startAge)}), com saldo de <span class="highlight">${fmtBRL(turnSelicBal)}</span>.`
+              : `Com os parâmetros atuais, os juros mensais não ultrapassam ${fmtBRL(monthly)} antes dos ${retireAge} anos.`}
+          </p>
+        </div>
+        <div class="insight-card">
+          <h3>Impacto de Parar de Aportar</h3>
+          <p>
+            Se parar de aportar após a virada, o patrimônio aos ${retireAge} vai a <span class="highlight">${fmtBRL(end8Stop.balance)}</span> (${fmtBRL(end8Stop.monthlyInterest)}/mês) a ${fmtPct(rateBase)}, e <span class="highlight">${fmtBRL(endSelicStop.balance)}</span> (${fmtBRL(endSelicStop.monthlyInterest)}/mês) a ${fmtPct(rateSelic)}.
+          </p>
+        </div>
+      `;
+
+      let rowsHtml = "";
+      for (let y = 1; y <= years; y++) {
+        const idx = y * 12;
+        const p8 = sim8.points[idx];
+        const pS = simSelic.points[idx];
+        rowsHtml += `
+          <tr>
+            <td>${startAge + y} anos</td>
+            <td>Ano ${y}</td>
+            <td>${fmtBRL(p8.contributed)}</td>
+            <td>${fmtBRL(p8.balance)}</td>
+            <td>${fmtBRL(p8.monthlyInterest)}</td>
+            <td>${fmtBRL(pS.balance)}</td>
+            <td>${fmtBRL(pS.monthlyInterest)}</td>
+          </tr>
+        `;
+      }
+      els.tableBody.innerHTML = rowsHtml;
+
+      drawChart(sim8, simSelic, sim8Stop, simSelicStop, rateBase, rateSelic);
+    }
+
+    function drawChart(sim8, simSelic, sim8Stop, simSelicStop, rateBase, rateSelic) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = els.canvas.getBoundingClientRect();
+      els.canvas.width = rect.width * dpr;
+      els.canvas.height = rect.height * dpr;
+
+      const ctx = els.canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const pad = { top: 20, right: 20, bottom: 38, left: 78 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      ctx.clearRect(0, 0, w, h);
+
+      let seriesList = [];
+      if (activeMode === "compare") {
+        els.chartTitle.textContent = "Patrimônio: Cenário 1 vs. Selic vs. Total Aportado";
+        seriesList = [
+          { label: `Cenário 1 (${fmtPct(rateBase)})`, color: "#38bdf8", data: sim8.points.map((p) => p.balance) },
+          { label: `Selic (${fmtPct(rateSelic)})`, color: "#10b981", data: simSelic.points.map((p) => p.balance) },
+          { label: "Total Aportado", color: "#94a3b8", data: sim8.points.map((p) => p.contributed), dashed: true }
+        ];
+      } else if (activeMode === "stop8") {
+        els.chartTitle.textContent = `Aportando Até o Fim vs. Parando na Virada (${fmtPct(rateBase)})`;
+        seriesList = [
+          { label: "Aportando até o fim", color: "#38bdf8", data: sim8.points.map((p) => p.balance) },
+          { label: "Parando na virada", color: "#f59e0b", data: sim8Stop.points.map((p) => p.balance) },
+          { label: "Total Aportado (parando)", color: "#94a3b8", data: sim8Stop.points.map((p) => p.contributed), dashed: true }
+        ];
+      } else {
+        els.chartTitle.textContent = `Aportando Até o Fim vs. Parando na Virada (${fmtPct(rateSelic)})`;
+        seriesList = [
+          { label: "Aportando até o fim", color: "#10b981", data: simSelic.points.map((p) => p.balance) },
+          { label: "Parando na virada", color: "#a78bfa", data: simSelicStop.points.map((p) => p.balance) },
+          { label: "Total Aportado (parando)", color: "#94a3b8", data: simSelicStop.points.map((p) => p.contributed), dashed: true }
+        ];
+      }
+
+      els.legend.innerHTML = seriesList
+        .map(
+          (s) => `
+          <div class="legend-item">
+            <span class="dot" style="background:${s.color};"></span>
+            <span>${s.label}</span>
+          </div>`
+        )
+        .join("");
+
+      const maxVal = Math.max(10000, ...seriesList.flatMap((s) => s.data));
+      const n = sim8.points.length;
+
+      // Grid & Y labels
+      ctx.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px Inter, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      const ticks = 5;
+      for (let t = 0; t <= ticks; t++) {
+        const ratio = t / ticks;
+        const y = pad.top + plotH - ratio * plotH;
+        const val = ratio * maxVal;
+
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+
+        const shortVal =
+          val >= 1e6 ? `R$ ${(val / 1e6).toFixed(1)}M` : `R$ ${Math.round(val / 1e3)}k`;
+        ctx.fillText(shortVal, pad.left - 10, y);
+      }
+
+      // X labels (years)
+      const totalYears = (n - 1) / 12;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const stepYears = Math.max(1, Math.ceil(totalYears / 7));
+      for (let yr = 0; yr <= totalYears; yr += stepYears) {
+        const idx = yr * 12;
+        const x = pad.left + (idx / (n - 1)) * plotW;
+        ctx.fillText(`${yr}a`, x, pad.top + plotH + 10);
+      }
+
+      // Lines
+      seriesList.forEach((s) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.dashed ? 1.8 : 2.8;
+        if (s.dashed) ctx.setLineDash([6, 6]);
+
+        s.data.forEach((val, idx) => {
+          const x = pad.left + (idx / (n - 1)) * plotW;
+          const y = pad.top + plotH - (val / maxVal) * plotH;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMode = btn.dataset.mode;
+        render();
+      });
+    });
+
+    [
+      els.startAge,
+      els.retireAge,
+      els.initialCapital,
+      els.monthlyContribution,
+      els.rateBase,
+      els.rateSelic
+    ].forEach((input) => input.addEventListener("input", render));
+
+    els.resetBtn.addEventListener("click", () => {
+      Object.entries(defaults).forEach(([k, v]) => {
+        els[k].value = v;
+      });
+      render();
+    });
+
+    window.addEventListener("resize", render);
+    render();
+  </script>
+</body>
+</html>
